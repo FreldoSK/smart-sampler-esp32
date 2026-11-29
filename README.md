@@ -1,25 +1,25 @@
 # smart-sampler-esp32
 
-**Senzor, ktorý sám vie, kedy má zmerať teplotu.** Malá neurónová sieť natrénovaná posilňovaným učením (reinforcement learning) beží priamo na mikrokontroléri ESP32 a v každom kroku rozhoduje, či má zmerať teplotu, alebo šetriť energiu.
+**A sensor that knows when to measure.** A tiny neural network trained with reinforcement learning runs directly on an ESP32 microcontroller and decides at every step whether to take a temperature measurement or save energy.
 
-Senzor na batérii stojí pred dilemou: ak meria často, je presný, ale rýchlo vybije batériu. Ak meria zriedka, šetrí, ale zmeny zachytí neskoro. Agent sa naučil **merať vtedy, keď sa niečo deje**, a v pokoji šetriť.
+A battery-powered sensor faces a trade-off: measure often and stay accurate but drain the battery, or measure rarely and save energy but react to changes too late. The agent learned to **measure when something is happening** and stay quiet when nothing is.
 
-## Ako to funguje
+## How it works
 
-Simulovaná teplota sa drží okolo 22 °C a náhodne prepína medzi dvoma režimami:
-- **pokoj**: teplota sa takmer nemení,
-- **aktívny režim**: teplota výrazne kolíše (napr. otvorené okno).
+A simulated temperature hovers around 22 °C and randomly switches between two regimes:
+- **calm**: the temperature barely changes,
+- **active**: the temperature fluctuates strongly (e.g. an open window).
 
-Tú istú teplotu sledujú dva senzory:
+Two sensors track the same temperature:
 
-| Senzor | Stratégia |
+| Sensor | Strategy |
 |---|---|
-| **RL agent** | neurónová sieť (TFLite Micro, int8, 3,6 kB) rozhoduje každých 100 ms |
-| **Fixný senzor** | meria pravidelne každých 0,8 s |
+| **RL agent** | a neural network (TFLite Micro, int8, 3.6 kB) decides every 100 ms |
+| **Fixed sensor** | measures regularly every 0.8 s |
 
-Fixná perióda je zvolená tak, aby oba senzory merali približne rovnako často. Agent je lepší, ak pri rovnakom alebo menšom počte meraní sleduje teplotu presnejšie.
+The fixed period is chosen so both sensors measure roughly equally often. The agent wins if it tracks the temperature more accurately with the same or fewer measurements.
 
-## Čo uvidíš
+## What you will see
 
 ```
   time  |   temp    | regime |      RL agent       |    fixed period     |  RL vs fixed   | infer
@@ -31,45 +31,45 @@ Fixná perióda je zvolená tak, aby oba senzory merali približne rovnako čast
    1:00 |  21.47 C  | calm   |   112   +32  0.0641 |    75   +13  0.0793 |   +49%    -19% |  67.0
 ```
 
-- `meas` / `new`: počet meraní celkovo / za posledných 10 s
-- `MAE`: priemerná chyba voči skutočnej teplote
-- `RL vs fixed`: záporné percento znamená, že agent je lepší
-- **LED:** modré bliknutie = agent meral, slabá červená = aktívny režim
-- **Tlačidlo BOOT** okamžite spustí aktívny režim
+- `meas` / `new`: total measurements / measurements in the last 10 s
+- `MAE`: mean absolute error vs. the true temperature
+- `RL vs fixed`: a negative percentage means the agent is better
+- **LED:** blue flash = agent measured, dim red = active regime
+- **BOOT button** immediately triggers an active event
 
-## Hardvér
+## Hardware
 
-- **ESP32-S3** (napr. YD-ESP32-S3, ESP32-S3-DevKitC-1): BOOT = GPIO 0, RGB LED = GPIO 48
+- **ESP32-S3** (e.g. YD-ESP32-S3, ESP32-S3-DevKitC-1): BOOT = GPIO 0, RGB LED = GPIO 48
 - **ESP32-C6** (ESP32-C6-DevKitC-1): BOOT = GPIO 9, RGB LED = GPIO 8
 
-Piny sa vyberú automaticky podľa zvoleného čipu (`main/config.h`). Na niektorých doskách YD-ESP32-S3 treba pre LED spojiť spájkovaciu plôšku „RGB“.
+Pins are selected automatically from the chosen target (`main/config.h`). On some YD-ESP32-S3 boards the "RGB" solder pad must be bridged for the LED to work.
 
-## Spustenie
+## Getting started
 
-Potrebuješ [ESP-IDF](https://docs.espressif.com/projects/esp-idf/) v5.1 alebo novší (testované s v6.1).
+Requires [ESP-IDF](https://docs.espressif.com/projects/esp-idf/) v5.1 or newer (tested with v6.1).
 
 ```bash
-idf.py set-target esp32s3      # alebo esp32c6
+idf.py set-target esp32s3      # or esp32c6
 idf.py -p COM5 flash monitor
 ```
 
-Knižnice `esp-tflite-micro` a `led_strip` sa stiahnu automaticky pri prvom builde.
+The `esp-tflite-micro` and `led_strip` components are downloaded automatically on the first build.
 
-Pre spracovanie dát v Colabe alebo Exceli nastav v `main/config.h` hodnotu `CSV_OUTPUT = true`.
+To analyse the data in Colab or Excel, set `CSV_OUTPUT = true` in `main/config.h`.
 
-## Štruktúra
+## Project structure
 
 ```
 main/
-  main.cpp                hlavná slučka
-  config.h                nastavenia, piny, parametre simulácie
-  rl_agent.*              neurónová sieť (TFLite Micro)
-  sensor_node.*           stav senzora a vstupy pre agenta
-  temperature_signal.*    simulácia teploty
-  board.*                 tlačidlo a LED
-  report.*                výpis na sériový port
-  random_utils.*          náhodné čísla
-  models/model_data.h     natrénovaný model z Colabu
+  main.cpp                main loop
+  config.h                settings, pins, simulation parameters
+  rl_agent.*              neural network (TFLite Micro)
+  sensor_node.*           sensor state and agent inputs
+  temperature_signal.*    temperature simulation
+  board.*                 button and LED
+  report.*                serial output
+  random_utils.*          random numbers
+  models/model_data.h     trained model exported from Colab
 ```
 
-Parametre simulácie v `config.h` musia zodpovedať prostrediu, v ktorom bol agent natrénovaný.
+The simulation parameters in `config.h` must match the environment the agent was trained in.
