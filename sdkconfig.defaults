@@ -1,0 +1,2 @@
+# TFLite Micro + printf of floats need more than the default 3.5 kB stack
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
