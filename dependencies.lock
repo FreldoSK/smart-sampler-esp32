@@ -36,11 +36,11 @@ dependencies:
   idf:
     source:
       type: idf
-    version: 6.1.0
+    version: 6.0.2
 direct_dependencies:
 - espressif/esp-tflite-micro
 - espressif/led_strip
 - idf
 manifest_hash: ce2d031263481e34235f2501be3e770b21b0f45d20b5ff2b567a4f24514dfa55
-target: esp32s3
+target: esp32c6
 version: 3.0.0
